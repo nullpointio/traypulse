@@ -1,5 +1,6 @@
 // Icon preview, drawn by the same code as the tray app. On top, every colour
-// level of both icons on a light and a dark strip. Below, one percentage slider
+// level of both icons on a light and a dark strip, then both icons at fixed
+// percentages, dense at the low end. Below, one percentage slider
 // drives both icons, with their colour and level range; two preview tray icons
 // follow the slider too. Icons are always drawn at their real tray size.
 // Built only with --features preview.
@@ -31,6 +32,9 @@ use super::{
 
 const MARGIN: i32 = 16;
 const CELL_WIDTH: i32 = 68;
+const SCALE_CELL_WIDTH: i32 = 44;
+// Fixed percentages for the scale strip, dense at the low end.
+const SCALE_SAMPLES: [u32; 13] = [0, 1, 2, 3, 4, 5, 7, 10, 15, 25, 50, 75, 100];
 const LINE: i32 = 15;
 const WINDOW_WIDTH: i32 = 620;
 const LIGHT: u32 = 0x00ee_e4f1; // COLORREF, 0x00BBGGRR
@@ -99,9 +103,28 @@ fn row_height(size: i32) -> i32 {
   LINE + 8 + 2 * size + 16
 }
 
-/// Top of the slider, below the gallery (two icons, each a title and two strips).
+/// Height of one scale strip: the icon at its real size and one text line.
+fn scale_strip_height(size: i32) -> i32 {
+  8 + size + 6 + LINE + 8
+}
+
+/// Width of one scale cell: the CPU bar and the memory pie side by side.
+fn scale_cell_width(size: i32) -> i32 {
+  (2 * size + 14).max(SCALE_CELL_WIDTH)
+}
+
+fn window_width(size: i32) -> i32 {
+  WINDOW_WIDTH.max(2 * MARGIN + 16 + SCALE_SAMPLES.len() as i32 * scale_cell_width(size) + 20)
+}
+
+/// Top of the scale block, below the gallery (two icons, each a title and two strips).
+fn scale_top(size: i32) -> i32 {
+  12 + 2 * (LINE + 6 + 2 * strip_height(size) + 6 + 12)
+}
+
+/// Top of the slider, below the scale block.
 fn slider_top(size: i32) -> i32 {
-  12 + 2 * (LINE + 6 + 2 * strip_height(size) + 6 + 12) + 20
+  scale_top(size) + LINE + 6 + 2 * scale_strip_height(size) + 6 + 12 + 20
 }
 
 fn rows_top(size: i32) -> i32 {
@@ -144,6 +167,37 @@ unsafe fn gallery(hdc: HDC, light: HBRUSH, dark: HBRUSH) {
     top += strip_height(size) + 6;
     gallery_strip(hdc, top, gauge, dark, DARK_TEXT);
     top += strip_height(size) + 12;
+  }
+  SetTextColor(hdc, 0);
+}
+
+/// Both icons at fixed percentages, to see how the low end fills.
+unsafe fn scale(hdc: HDC, light: HBRUSH, dark: HBRUSH) {
+  let size = tray_size() as i32;
+  let cell = scale_cell_width(size);
+  let mut top = scale_top(size);
+  SetTextColor(hdc, 0);
+  text(hdc, MARGIN, top, "Fill at fixed percentages · CPU bar, memory pie");
+  top += LINE + 6;
+  for (brush, text_color) in [(light, LIGHT_TEXT), (dark, DARK_TEXT)] {
+    let strip = RECT {
+      left: MARGIN,
+      top,
+      right: MARGIN + 16 + SCALE_SAMPLES.len() as i32 * cell,
+      bottom: top + scale_strip_height(size),
+    };
+    FillRect(hdc, &strip, brush);
+    SetTextColor(hdc, text_color);
+    for (i, percent) in SCALE_SAMPLES.into_iter().enumerate() {
+      let x = strip.left + 8 + i as i32 * cell;
+      for (j, gauge) in [&CPU, &MEM].into_iter().enumerate() {
+        let icon = (gauge.draw)(percent, gauge.levels);
+        draw_icon(hdc, x + j as i32 * (size + 4), top + 8, icon, size);
+        DestroyIcon(icon);
+      }
+      text(hdc, x, top + 8 + size + 6, &format!("{percent}%"));
+    }
+    top += scale_strip_height(size) + 6;
   }
   SetTextColor(hdc, 0);
 }
@@ -196,6 +250,7 @@ unsafe fn paint(hwnd: HWND) {
   let dark = CreateSolidBrush(DARK);
   let light = CreateSolidBrush(LIGHT);
   gallery(hdc, light, dark);
+  scale(hdc, light, dark);
   let percent = PERCENT.get();
   let size = tray_size() as i32;
   text(
@@ -255,14 +310,14 @@ unsafe extern "system" fn window_proc(
         let changed = RECT {
           left: 0,
           top: slider_top(size) - 20,
-          right: WINDOW_WIDTH,
+          right: window_width(size),
           bottom: slider_top(size),
         };
         InvalidateRect(hwnd, &changed, 1);
         let rows = RECT {
           left: 0,
           top: rows_top(size),
-          right: WINDOW_WIDTH,
+          right: window_width(size),
           bottom: rows_top(size) + 2 * row_height(size),
         };
         InvalidateRect(hwnd, &rows, 1);
@@ -296,6 +351,7 @@ pub fn run() {
     class.hCursor = LoadCursorW(null_mut(), IDC_ARROW);
     class.hbrBackground = GetSysColorBrush(COLOR_WINDOW);
     RegisterClassW(&class);
+    let size = tray_size() as i32;
     let hwnd = CreateWindowExW(
       0,
       class_name.as_ptr(),
@@ -303,8 +359,8 @@ pub fn run() {
       WS_OVERLAPPED | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_VISIBLE,
       CW_USEDEFAULT,
       CW_USEDEFAULT,
-      WINDOW_WIDTH,
-      rows_top(tray_size() as i32) + 2 * row_height(tray_size() as i32) + 48,
+      window_width(size),
+      rows_top(size) + 2 * row_height(size) + 48,
       null_mut(),
       null_mut(),
       instance,
@@ -316,8 +372,8 @@ pub fn run() {
       null(),
       WS_CHILD | WS_VISIBLE | WS_TABSTOP | TBS_AUTOTICKS,
       MARGIN - 6,
-      slider_top(tray_size() as i32),
-      WINDOW_WIDTH - 2 * MARGIN,
+      slider_top(size),
+      window_width(size) - 2 * MARGIN,
       36,
       hwnd,
       null_mut(),

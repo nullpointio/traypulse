@@ -6,6 +6,8 @@ All notable changes to TrayPulse are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-04
+
 ### Added
 
 - MIT license.
@@ -18,6 +20,9 @@ All notable changes to TrayPulse are listed here. The format follows
 - Icons refresh every 250 ms instead of every second.
 - CPU uses the same colour levels as memory; the grey-blue and blue levels
   under 5% are gone.
+- Low usage is easier to read: below 25%, both icons stretch their fill on a
+  log curve, so 1% and 5% look different. From 25% up the fill is true to
+  scale. The bar's top row blends partly filled pixels.
 
 ## [0.1.0] - 2026-12-04
 
@@ -35,5 +40,6 @@ All notable changes to TrayPulse are listed here. The format follows
 - Icons come back by themselves after Explorer restarts.
 - CI build and tagged GitHub releases with the exe, a zip and SHA-256 sums.
 
-[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/nullpointio/traypulse/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nullpointio/traypulse/releases/tag/v0.1.0

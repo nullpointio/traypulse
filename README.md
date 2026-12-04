@@ -2,10 +2,13 @@
 
 Memory and CPU usage as two small icons in the Windows taskbar tray.
 Hover an icon to see the percentage. That is all it does, and it does it on
-about 2.5 MB of memory.
+under 1.5 MB of memory.
 
 - **Memory**: a pie that fills clockwise from 12 o'clock.
 - **CPU**: an outlined bar that fills from the bottom.
+- **Scale**: true from 25% up, so 50% fills half. Below 25%, the fill is
+  stretched on a log curve inside the same quarter, so 1% and 5% look
+  different.
 - **Colour**: each icon takes the colour of its current level.
 - **Tooltip**: `Memory 61%` or `CPU 23%`.
 - **Left-click**: opens Task Manager, or brings it to the front if it is
@@ -62,17 +65,18 @@ The table is `LEVELS` in [src/main.rs](src/main.rs).
 
 ## Resource use
 
-Measured on Windows 11 next to a .NET tray monitor showing the same data, with
-TrayPulse at its earlier 1-second refresh; at 250 ms it wakes four times as
-often, so expect more CPU time but the same memory. The program file is the
-release build (MSVC toolchain); a GNU build is about 245 KB.
+Measured over 3 minutes on Windows 11 next to a .NET tray monitor showing the
+same data, with TrayPulse refreshing every 250 ms. Memory, handles and GDI
+objects stayed flat for the whole run. The program file is the release build
+(MSVC toolchain); a GNU build is about 245 KB.
 
 | Measure                       | TrayPulse | .NET tray monitor |
 | ----------------------------- | --------- | ----------------- |
-| CPU time over 30 seconds      | 0.016 s   | 0.109 s           |
-| Private memory                | 2.5 MB    | 40.8 MB           |
-| Handles                       | about 250 | 634               |
-| GDI objects                   | 11        | 999               |
+| CPU time over 3 minutes       | 0.19 s    | 0.62 s            |
+| Private memory                | 1.4 MB    | 41.5 MB           |
+| Handles                       | 130       | 634               |
+| GDI objects                   | 0         | 2082              |
+| Threads                       | 1         | 8                 |
 | Program file                  | 110 KB    | 168 KB + .NET runtime |
 
 How it stays small:
@@ -110,10 +114,10 @@ To build the installer too, install [Inno Setup 6](https://jrsoftware.org/isinfo
 and run:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0 installer\traypulse.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.2.0 installer\traypulse.iss
 ```
 
-It writes `target\installer\traypulse-setup-v0.1.0.exe`.
+It writes `target\installer\traypulse-setup-v0.2.0.exe`.
 
 ## Start with Windows
 

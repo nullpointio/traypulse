@@ -54,6 +54,8 @@ const LEVELS: &[(u32, [u8; 4])] = &[
   (90, ORANGE),
   (u32::MAX, RED),
 ];
+// Below this percentage both icons stretch their fill, so low values stay visible.
+const STRETCH_BELOW: f32 = 25.0;
 const BORDER: [u8; 4] = [200, 200, 200, 255];
 const EMPTY: [u8; 4] = [40, 40, 40, 255];
 
@@ -140,32 +142,45 @@ fn make_icon(size: usize, pixel: impl Fn(usize, usize) -> Option<[u8; 4]>) -> HI
   }
 }
 
-/// An outlined bar filled from the bottom to `percent`, coloured by its level;
-/// the unfilled part is transparent.
+/// The share of an icon to fill, 0.0–1.0. True from `STRETCH_BELOW` up. Below
+/// it, a log curve spreads 0–25% over the same quarter of the icon, so 1% and 5%
+/// look different, and meets the true scale at 25%.
+fn fill_share(percent: u32) -> f32 {
+  let p = percent.min(100) as f32;
+  let shown = if p >= STRETCH_BELOW {
+    p
+  } else {
+    STRETCH_BELOW * (1.0 + p).ln() / (1.0 + STRETCH_BELOW).ln()
+  };
+  shown / 100.0
+}
+
+/// An outlined bar filled from the bottom to `fill_share`, coloured by its level;
+/// the unfilled part is transparent. A partly covered top row gets partial
+/// alpha, so steps smaller than a pixel still show.
 fn bar_icon(percent: u32, levels: &Levels) -> HICON {
   let size = tray_size();
-  let inner = size - 2;
-  let filled_from = 1 + inner - inner * percent.min(100) as usize / 100;
+  let filled = (size - 2) as f32 * fill_share(percent);
   let color = level_color(percent, levels);
   make_icon(size, |x, y| {
     if x == 0 || y == 0 || x == size - 1 || y == size - 1 {
-      Some(BORDER)
-    } else if y >= filled_from {
-      Some(color)
-    } else {
-      None
+      return Some(BORDER);
     }
+    let row_from_bottom = (size - 2 - y) as f32;
+    let coverage = (filled - row_from_bottom).clamp(0.0, 1.0);
+    let alpha = (coverage * 255.0).round() as u8;
+    (alpha > 0).then_some([color[0], color[1], color[2], alpha])
   })
 }
 
-/// A pie: a circle filled clockwise from 12 o'clock to `percent`, coloured by its level.
+/// A pie: a circle filled clockwise from 12 o'clock to `fill_share`, coloured by its level.
 /// No outline. Each pixel averages a 4×4 grid of samples, so the edge and the wedge are smooth.
 fn pie_icon(percent: u32, levels: &Levels) -> HICON {
   const GRID: usize = 4;
   let size = tray_size();
   let center = (size as f32 - 1.0) / 2.0;
   let radius = size as f32 / 2.0;
-  let filled_angle = percent.min(100) as f32 / 100.0 * std::f32::consts::TAU;
+  let filled_angle = fill_share(percent) * std::f32::consts::TAU;
   let color = level_color(percent, levels);
   let sample = |px: f32, py: f32| -> Option<[u8; 4]> {
     let (dx, dy) = (px - center, py - center);
