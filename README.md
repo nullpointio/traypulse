@@ -1,1 +1,102 @@
-# traypulse
+# TrayPulse
+
+Memory and CPU usage as two small icons in the Windows taskbar tray.
+Hover an icon to see the percentage. That is all it does, and it does it on
+about 2.5 MB of memory.
+
+- **Memory**: a pie that fills clockwise from 12 o'clock.
+- **CPU**: an outlined bar that fills from the bottom.
+- **Colour**: each icon takes the colour of its current level.
+- **Tooltip**: `Memory 61%` or `CPU 23%`.
+- **Left-click**: opens Task Manager, or brings it to the front if it is
+  already open, hidden or minimized.
+- **Right-click**: Quit TrayPulse.
+
+## Colour levels
+
+CPU usually idles at a few percent, so its levels are fine-grained at the low
+end. Memory rarely drops below a quarter, so its levels are fine-grained at the
+high end. The same colour means the same kind of load on both icons.
+
+| Colour    | CPU      | Memory   |
+| --------- | -------- | -------- |
+| Grey-blue | under 2% |          |
+| Blue      | 2–5%     |          |
+| Teal      | 5–10%    | under 25% |
+| Green     | 10–25%   | 25–50%   |
+| Lime      | 25–50%   | 50–60%   |
+| Yellow    | 50–75%   | 60–70%   |
+| Amber     |          | 70–80%   |
+| Orange    | 75–90%   | 80–90%   |
+| Red       | 90% and up | 90% and up |
+
+The tables are `CPU_LEVELS` and `MEM_LEVELS` in [src/main.rs](src/main.rs).
+
+## Resource use
+
+Measured on Windows 11 next to a .NET tray monitor showing the same data:
+
+| Measure                       | TrayPulse | .NET tray monitor |
+| ----------------------------- | --------- | ----------------- |
+| CPU time over 30 seconds      | 0.016 s   | 0.109 s           |
+| Private memory                | 2.5 MB    | 40.8 MB           |
+| Handles                       | about 250 | 634               |
+| GDI objects                   | 11        | 999               |
+| Program file                  | 245 KB    | 168 KB + .NET runtime |
+
+How it stays small:
+
+- Plain Win32 calls through `windows-sys`, no GUI framework and no runtime.
+- One timer wakes it once a second. An icon is redrawn only when its
+  percentage changes.
+- CPU comes from `GetSystemTimes`, memory from `GlobalMemoryStatusEx`.
+- The release build is size-optimized, with link-time optimization, abort on
+  panic and stripped symbols.
+
+## Requirements
+
+- Windows 10 or 11, 64-bit.
+- To build: Rust (stable) with either toolchain:
+  - **GNU** (`x86_64-pc-windows-gnu`): small install, nothing else needed.
+  - **MSVC** (`x86_64-pc-windows-msvc`): needs Visual Studio Build Tools with
+    the C++ workload.
+
+## Build and run
+
+```powershell
+cargo build --release
+```
+
+```powershell
+.\target\release\traypulse.exe
+```
+
+The program is the single file `target\release\traypulse.exe`. Copy it
+anywhere you like before first use (see [Tray order](#tray-order) for why
+before first use).
+
+## Start with Windows
+
+Put a shortcut to `traypulse.exe` in your Startup folder. Open it with:
+
+```powershell
+explorer shell:startup
+```
+
+## Behaviour notes
+
+- **One copy at a time**: a second start exits at once. The lock is per
+  signed-in user, so two users on one PC each get their own.
+- **Explorer restarts**: the icons come back by themselves.
+- **No console window**: it runs as a Windows GUI program.
+
+## Tray order
+
+Windows 11 decides where tray icons sit, and new icons start in the hidden
+area behind the `^` arrow. Drag both icons onto the taskbar in the order you
+want, once. Each icon has a fixed GUID, so Windows treats it as the same icon
+on every start and keeps your order.
+
+Windows ties those GUIDs to the path of the exe it first saw them from. If you
+move `traypulse.exe` afterwards, its icons may stop appearing. Move it back,
+or change `MEM_GUID` and `CPU_GUID` in [src/main.rs](src/main.rs) and rebuild.
