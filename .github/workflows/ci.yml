@@ -12,7 +12,15 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout cannot fetch from a SHA-256 repository yet.
+      - name: Check out
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          $auth = [Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes("x-access-token:$env:TOKEN"))
+          git init --quiet --object-format=sha256 .
+          git -c http.extraheader="AUTHORIZATION: basic $auth" fetch --quiet --depth 1 "https://github.com/$env:GITHUB_REPOSITORY.git" "$env:GITHUB_REF"
+          git checkout --quiet FETCH_HEAD
 
       - name: Check formatting
         run: cargo fmt --check
