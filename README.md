@@ -121,10 +121,10 @@ To build the installer too, install [Inno Setup 6](https://jrsoftware.org/isinfo
 and run:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.3.1 installer\traypulse.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.4.0 installer\traypulse.iss
 ```
 
-It writes `target\installer\traypulse-setup-v0.3.1.exe`.
+It writes `target\installer\traypulse-setup-v0.4.0.exe`.
 
 ## Start with Windows
 
