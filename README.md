@@ -48,7 +48,9 @@ The tables are `CPU_LEVELS` and `MEM_LEVELS` in [src/main.rs](src/main.rs).
 
 ## Resource use
 
-Measured on Windows 11 next to a .NET tray monitor showing the same data:
+Measured on Windows 11 next to a .NET tray monitor showing the same data. The
+program file is the release build (MSVC toolchain); a GNU build is about
+245 KB.
 
 | Measure                       | TrayPulse | .NET tray monitor |
 | ----------------------------- | --------- | ----------------- |
@@ -56,7 +58,7 @@ Measured on Windows 11 next to a .NET tray monitor showing the same data:
 | Private memory                | 2.5 MB    | 40.8 MB           |
 | Handles                       | about 250 | 634               |
 | GDI objects                   | 11        | 999               |
-| Program file                  | 245 KB    | 168 KB + .NET runtime |
+| Program file                  | 110 KB    | 168 KB + .NET runtime |
 
 How it stays small:
 

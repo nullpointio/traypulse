@@ -1,0 +1,68 @@
+# AGENTS.md
+
+Guidance for AI coding agents and contributors working in this repository.
+Read [README.md](README.md) first for what the app does.
+
+## The project
+
+- One small Windows tray app: memory and CPU usage as two tray icons.
+- One source file, [src/main.rs](src/main.rs). Keep it that way until it
+  clearly stops being readable.
+- Goal above all: smallest binary, lowest memory, near-zero idle CPU.
+
+## Rules
+
+- **No new dependencies.** Only `windows-sys`. Add a Win32 feature to
+  [Cargo.toml](Cargo.toml) when a new API needs it (for example
+  `Win32_Security` for `CreateMutexW`, `Win32_Graphics_Gdi` for `WNDCLASSW`).
+- **No GUI frameworks, async runtimes or allocations in the timer path** beyond
+  what an icon redraw needs.
+- **Redraw only on change.** The timer fires once a second; an icon is rebuilt
+  only when its percentage changes.
+- **Free what you create.** Every `CreateIcon` has a `DestroyIcon`, every
+  `CreatePopupMenu` a `DestroyMenu`.
+- **Keep the icon GUIDs** (`MEM_GUID`, `CPU_GUID`). Changing them resets the
+  tray order users have set.
+- Match the existing style: 2-space indent ([rustfmt.toml](rustfmt.toml)), short
+  doc comments that say why.
+
+## Build and check
+
+```powershell
+cargo build --release
+```
+
+CI runs these on every push and pull request; run them before pushing when the
+components are installed:
+
+```powershell
+cargo fmt --check
+```
+
+```powershell
+cargo clippy --release -- -D warnings
+```
+
+- Either Rust toolchain works. Local builds may use GNU
+  (`x86_64-pc-windows-gnu`); CI uses MSVC.
+- `windows-sys` stays on 0.59: newer Microsoft `windows-*` crates need
+  `dlltool` on the GNU toolchain.
+- To try a build, quit the running copy first (right-click → Quit). One copy
+  runs at a time, so a second start exits at once and the exe stays locked.
+
+## Git and GitHub
+
+- The repository uses **SHA-256 object IDs**. A SHA-1 clone cannot push to it.
+- `actions/checkout` cannot fetch SHA-256 repositories, so the workflows check
+  out with plain `git`. Keep that step until checkout supports SHA-256.
+- Commit messages follow Conventional Commits: `feat:`, `fix:`, `docs:`,
+  `ci:`, `style:`, `chore:`.
+- Every user-facing change adds a line under `Unreleased` in
+  [CHANGELOG.md](CHANGELOG.md).
+
+## Releasing
+
+Follow the steps in the README's "Releasing" section. In short: move the
+`Unreleased` notes to a version heading, set the same `version` in
+`Cargo.toml`, commit, then push a `vX.Y.Z` tag. The release workflow checks the
+tag against `Cargo.toml` and publishes the exe, a zip and SHA-256 sums.
