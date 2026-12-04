@@ -65,4 +65,17 @@ cargo clippy --release -- -D warnings
 Follow the steps in the README's "Releasing" section. In short: move the
 `Unreleased` notes to a version heading, set the same `version` in
 `Cargo.toml`, commit, then push a `vX.Y.Z` tag. The release workflow checks the
-tag against `Cargo.toml` and publishes the exe, a zip and SHA-256 sums.
+tag against `Cargo.toml` and publishes the installer, the exe, a zip and
+SHA-256 sums.
+
+## Installer
+
+- [installer/traypulse.iss](installer/traypulse.iss) is an Inno Setup 6 script.
+  CI and the release workflow build it after `cargo build --release`, passing
+  the version as `/DAppVersion=X.Y.Z`.
+- It installs per user (no admin), shows no wizard pages, adds a Startup folder
+  and Start menu shortcut, and starts the app. Keep it that minimal.
+- Never change its `AppId`: upgrades and the uninstaller find the install by it.
+- The install path must stay fixed: the tray icon GUIDs are tied to the exe path.
+- It finds a running TrayPulse by its window class `TrayPulse` to close it. If
+  the class name in `main.rs` changes, change it in the script too.

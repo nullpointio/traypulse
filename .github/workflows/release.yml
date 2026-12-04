@@ -32,15 +32,25 @@ jobs:
       - name: Build
         run: cargo build --release
 
+      - name: Build installer
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Qp "/DAppVersion=$env:VERSION" installer\traypulse.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE" }
+
       - name: Package
         run: |
           $zip = "traypulse-$env:GITHUB_REF_NAME-x64.zip"
+          $setup = "traypulse-setup-$env:GITHUB_REF_NAME.exe"
           Copy-Item target\release\traypulse.exe .
+          Copy-Item "target\installer\$setup" .
           Compress-Archive -Path traypulse.exe, README.md, CHANGELOG.md -DestinationPath $zip
-          Get-FileHash traypulse.exe, $zip -Algorithm SHA256 |
+          Get-FileHash $setup, traypulse.exe, $zip -Algorithm SHA256 |
             ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
             Set-Content SHA256SUMS.txt
           "ZIP=$zip" >> $env:GITHUB_ENV
+          "SETUP=$setup" >> $env:GITHUB_ENV
 
       - name: Release notes from CHANGELOG.md
         run: |
@@ -58,7 +68,7 @@ jobs:
         run: >
           gh release create $env:GITHUB_REF_NAME
           --repo $env:GITHUB_REPOSITORY
-          traypulse.exe $env:ZIP SHA256SUMS.txt
+          $env:SETUP traypulse.exe $env:ZIP SHA256SUMS.txt
           --title "TrayPulse $env:GITHUB_REF_NAME"
           --notes-file notes.md
           --verify-tag

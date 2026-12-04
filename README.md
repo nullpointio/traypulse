@@ -12,17 +12,35 @@ about 2.5 MB of memory.
   already open, hidden or minimized.
 - **Right-click**: Quit TrayPulse.
 
-## Download
+## Install
 
-Get `traypulse.exe` from the
-[latest release](https://github.com/nullpointio/traypulse/releases/latest).
-Each release also has a zip and `SHA256SUMS.txt` to check the download:
+Download `traypulse-setup-vX.Y.Z.exe` from the
+[latest release](https://github.com/nullpointio/traypulse/releases/latest) and
+run it. There are no pages to click through: a progress bar shows for a moment,
+then TrayPulse is in the tray. The setup:
+
+- installs to `%LOCALAPPDATA%\Programs\TrayPulse`, for your user only, with no
+  admin prompt;
+- adds TrayPulse to your Startup folder, so it starts with Windows (turn it off
+  in Task Manager → Startup apps);
+- adds a Start menu shortcut;
+- quits a running TrayPulse before an upgrade, then starts the new one.
+
+Uninstall from Settings → Apps. For scripts, `/VERYSILENT` installs with no
+window at all:
 
 ```powershell
-Get-FileHash .\traypulse.exe -Algorithm SHA256
+.\traypulse-setup-vX.Y.Z.exe /VERYSILENT
 ```
 
-The exe is not code-signed, so Windows SmartScreen may warn on first run.
+Prefer a portable copy? Each release also has the bare `traypulse.exe` and a
+zip. `SHA256SUMS.txt` lists the hashes to check a download:
+
+```powershell
+Get-FileHash .\traypulse-setup-vX.Y.Z.exe -Algorithm SHA256
+```
+
+The files are not code-signed, so Windows SmartScreen may warn on first run.
 Choose **More info**, then **Run anyway**. Changes per version are in
 [CHANGELOG.md](CHANGELOG.md).
 
@@ -91,9 +109,19 @@ The program is the single file `target\release\traypulse.exe`. Copy it
 anywhere you like before first use (see [Tray order](#tray-order) for why
 before first use).
 
+To build the installer too, install [Inno Setup 6](https://jrsoftware.org/isinfo.php)
+and run:
+
+```powershell
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.1.0 installer\traypulse.iss
+```
+
+It writes `target\installer\traypulse-setup-v0.1.0.exe`.
+
 ## Start with Windows
 
-Put a shortcut to `traypulse.exe` in your Startup folder. Open it with:
+The installer does this for you. For a portable copy, put a shortcut to
+`traypulse.exe` in your Startup folder. Open it with:
 
 ```powershell
 explorer shell:startup

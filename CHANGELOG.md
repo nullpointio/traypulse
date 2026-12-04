@@ -9,6 +9,9 @@ All notable changes to TrayPulse are listed here. The format follows
 ### Added
 
 - MIT license.
+- Installer: one progress bar, no admin prompt. Installs per user, starts with
+  Windows from the Startup folder, adds a Start menu shortcut, then starts
+  TrayPulse. Upgrades close the running copy first.
 
 ## [0.1.0] - 2026-12-04
 
