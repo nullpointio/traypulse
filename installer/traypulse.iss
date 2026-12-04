@@ -30,6 +30,8 @@ CloseApplications=no
 UninstallDisplayName=TrayPulse
 UninstallDisplayIcon={app}\traypulse.exe
 SetupIconFile=..\assets\traypulse.ico
+; Tells the shell icons changed, so an upgrade shows the new app icon at once.
+ChangesAssociations=yes
 OutputDir=..\target\installer
 OutputBaseFilename=traypulse-setup-v{#AppVersion}
 Compression=lzma2
