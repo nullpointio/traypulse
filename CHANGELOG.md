@@ -16,6 +16,8 @@ All notable changes to TrayPulse are listed here. The format follows
 ### Changed
 
 - Icons refresh every 250 ms instead of every second.
+- CPU uses the same colour levels as memory; the grey-blue and blue levels
+  under 5% are gone.
 
 ## [0.1.0] - 2026-12-04
 

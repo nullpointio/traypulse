@@ -6,8 +6,12 @@ Read [README.md](README.md) first for what the app does.
 ## The project
 
 - One small Windows tray app: memory and CPU usage as two tray icons.
-- One source file, [src/main.rs](src/main.rs). Keep it that way until it
-  clearly stops being readable.
+- One source file for the app, [src/main.rs](src/main.rs). Keep it that way
+  until it clearly stops being readable.
+- [src/preview.rs](src/preview.rs) is a developer-only icon preview window,
+  compiled only with `--features preview`. It reuses the drawing code and the
+  `LEVELS` table from `main.rs`; when those change, check the preview still
+  builds.
 - Goal above all: smallest binary, lowest memory, near-zero idle CPU.
 
 ## Rules
@@ -49,6 +53,18 @@ cargo clippy --release -- -D warnings
   `dlltool` on the GNU toolchain.
 - To try a build, quit the running copy first (right-click → Quit). One copy
   runs at a time, so a second start exits at once and the exe stays locked.
+
+## Icon preview
+
+A developer-only window for checking the icons by eye: every colour level at
+real icon size on light and dark backgrounds, and one percentage slider that
+drives both icons, in the window and in the tray. Not documented in the README.
+
+```powershell
+cargo run --release --features preview --target-dir target\preview
+```
+
+The separate target folder lets it build while the normal app is running.
 
 ## Git and GitHub
 

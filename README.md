@@ -46,23 +46,19 @@ Choose **More info**, then **Run anyway**. Changes per version are in
 
 ## Colour levels
 
-CPU usually idles at a few percent, so its levels are fine-grained at the low
-end. Memory rarely drops below a quarter, so its levels are fine-grained at the
-high end. The same colour means the same kind of load on both icons.
+Both icons use the same levels, so a colour means the same percentage on each.
 
-| Colour    | CPU      | Memory   |
-| --------- | -------- | -------- |
-| Grey-blue | under 2% |          |
-| Blue      | 2–5%     |          |
-| Teal      | 5–10%    | under 25% |
-| Green     | 10–25%   | 25–50%   |
-| Lime      | 25–50%   | 50–60%   |
-| Yellow    | 50–75%   | 60–70%   |
-| Amber     |          | 70–80%   |
-| Orange    | 75–90%   | 80–90%   |
-| Red       | 90% and up | 90% and up |
+| Colour | Usage      |
+| ------ | ---------- |
+| Teal   | under 25%  |
+| Green  | 25–50%     |
+| Lime   | 50–60%     |
+| Yellow | 60–70%     |
+| Amber  | 70–80%     |
+| Orange | 80–90%     |
+| Red    | 90% and up |
 
-The tables are `CPU_LEVELS` and `MEM_LEVELS` in [src/main.rs](src/main.rs).
+The table is `LEVELS` in [src/main.rs](src/main.rs).
 
 ## Resource use
 

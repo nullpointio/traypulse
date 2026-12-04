@@ -3,6 +3,11 @@
 // Right-click → Quit.
 // Plain Win32 calls only, so the binary stays small and idle cost stays near zero.
 #![windows_subsystem = "windows"]
+// The preview build replaces main, which leaves the tray loop unused.
+#![cfg_attr(feature = "preview", allow(dead_code, unused_imports))]
+
+#[cfg(feature = "preview")]
+mod preview;
 
 use std::cell::Cell;
 use std::mem::{size_of, zeroed};
@@ -31,8 +36,6 @@ const TIMER_ID: usize = 1;
 const REFRESH_MS: u32 = 250;
 const QUIT_CMD: usize = 1;
 // Colours as BGRA, from calm to busy.
-const GREY_BLUE: [u8; 4] = [156, 144, 120, 255];
-const BLUE: [u8; 4] = [229, 136, 30, 255];
 const TEAL: [u8; 4] = [154, 166, 38, 255];
 const GREEN: [u8; 4] = [71, 160, 67, 255];
 const LIME: [u8; 4] = [51, 202, 192, 255];
@@ -40,19 +43,9 @@ const YELLOW: [u8; 4] = [53, 216, 253, 255];
 const AMBER: [u8; 4] = [0, 179, 255, 255];
 const ORANGE: [u8; 4] = [30, 81, 244, 255];
 const RED: [u8; 4] = [53, 57, 229, 255];
-// A bar takes the colour of the first level its percentage is below.
-// CPU idles low, so its detail is at the bottom; memory's is at the top.
-const CPU_LEVELS: &[(u32, [u8; 4])] = &[
-  (2, GREY_BLUE),
-  (5, BLUE),
-  (10, TEAL),
-  (25, GREEN),
-  (50, LIME),
-  (75, YELLOW),
-  (90, ORANGE),
-  (u32::MAX, RED),
-];
-const MEM_LEVELS: &[(u32, [u8; 4])] = &[
+// An icon takes the colour of the first level its percentage is below.
+// Both icons share one table, so a colour means the same percentage on each.
+const LEVELS: &[(u32, [u8; 4])] = &[
   (25, TEAL),
   (50, GREEN),
   (60, LIME),
@@ -225,13 +218,13 @@ struct Gauge {
 const MEM: Gauge = Gauge {
   guid: MEM_GUID,
   label: "Memory",
-  levels: MEM_LEVELS,
+  levels: LEVELS,
   draw: pie_icon,
 };
 const CPU: Gauge = Gauge {
   guid: CPU_GUID,
   label: "CPU",
-  levels: CPU_LEVELS,
+  levels: LEVELS,
   draw: bar_icon,
 };
 
@@ -346,6 +339,12 @@ unsafe extern "system" fn window_proc(
   0
 }
 
+#[cfg(feature = "preview")]
+fn main() {
+  preview::run();
+}
+
+#[cfg(not(feature = "preview"))]
 fn main() {
   unsafe {
     // One instance per user session: a second start finds the mutex and exits.
