@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to TrayPulse are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-04
+
+### Added
+
+- Memory and CPU usage as two tray icons, with the percentage in each tooltip.
+- Memory as a smooth pie that fills clockwise from 12 o'clock.
+- CPU as an outlined bar with a transparent empty part.
+- Colour levels per icon: fine-grained at the low end for CPU, at the high end
+  for memory.
+- Fixed icon GUIDs, so Windows keeps the tray order you set by dragging.
+- Left-click brings Task Manager to the front, or starts it when it is not open.
+- Right-click menu with Quit.
+- One copy at a time per signed-in user.
+- Icons come back by themselves after Explorer restarts.
+- CI build and tagged GitHub releases with the exe, a zip and SHA-256 sums.
+
+[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nullpointio/traypulse/releases/tag/v0.1.0

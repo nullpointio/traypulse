@@ -12,6 +12,20 @@ about 2.5 MB of memory.
   already open, hidden or minimized.
 - **Right-click**: Quit TrayPulse.
 
+## Download
+
+Get `traypulse.exe` from the
+[latest release](https://github.com/nullpointio/traypulse/releases/latest).
+Each release also has a zip and `SHA256SUMS.txt` to check the download:
+
+```powershell
+Get-FileHash .\traypulse.exe -Algorithm SHA256
+```
+
+The exe is not code-signed, so Windows SmartScreen may warn on first run.
+Choose **More info**, then **Run anyway**. Changes per version are in
+[CHANGELOG.md](CHANGELOG.md).
+
 ## Colour levels
 
 CPU usually idles at a few percent, so its levels are fine-grained at the low
@@ -100,3 +114,25 @@ on every start and keeps your order.
 Windows ties those GUIDs to the path of the exe it first saw them from. If you
 move `traypulse.exe` afterwards, its icons may stop appearing. Move it back,
 or change `MEM_GUID` and `CPU_GUID` in [src/main.rs](src/main.rs) and rebuild.
+
+## Releasing
+
+Every push and pull request runs CI: formatting, lint and a release build.
+A pushed `v*` tag builds and publishes a GitHub release.
+
+1. In [CHANGELOG.md](CHANGELOG.md), move the `Unreleased` notes under a new
+   `## [x.y.z] - YYYY-MM-DD` heading and update the links at the bottom.
+2. Set the same `version` in [Cargo.toml](Cargo.toml), then run
+   `cargo build` so `Cargo.lock` follows.
+3. Commit, tag and push:
+
+   ```powershell
+   git tag vX.Y.Z
+   ```
+
+   ```powershell
+   git push origin main vX.Y.Z
+   ```
+
+The release workflow stops if the tag does not match the `Cargo.toml`
+version. The release notes are that version's section of the changelog.
