@@ -6,6 +6,10 @@ All notable changes to TrayPulse are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The right-click menu shows the running version.
+
 ## [0.3.1] - 2026-12-04
 
 ### Fixed

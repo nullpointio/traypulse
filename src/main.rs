@@ -35,6 +35,7 @@ const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_ID: usize = 1;
 const REFRESH_MS: u32 = 250;
 const QUIT_CMD: usize = 1;
+const VERSION: &str = env!("CARGO_PKG_VERSION");
 // Colours as BGRA, from calm to busy.
 const TEAL: [u8; 4] = [154, 166, 38, 255];
 const GREEN: [u8; 4] = [71, 160, 67, 255];
@@ -284,6 +285,10 @@ fn add_icons(hwnd: HWND) {
 fn show_menu(hwnd: HWND) {
   unsafe {
     let menu = CreatePopupMenu();
+    // The running version, greyed out: information, not a command.
+    let version = wide(&format!("TrayPulse {VERSION}"));
+    AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, version.as_ptr());
+    AppendMenuW(menu, MF_SEPARATOR, 0, null());
     let label = wide("Quit TrayPulse");
     AppendMenuW(menu, MF_STRING, QUIT_CMD, label.as_ptr());
     let mut point: POINT = zeroed();
