@@ -66,9 +66,10 @@ The tables are `CPU_LEVELS` and `MEM_LEVELS` in [src/main.rs](src/main.rs).
 
 ## Resource use
 
-Measured on Windows 11 next to a .NET tray monitor showing the same data. The
-program file is the release build (MSVC toolchain); a GNU build is about
-245 KB.
+Measured on Windows 11 next to a .NET tray monitor showing the same data, with
+TrayPulse at its earlier 1-second refresh; at 250 ms it wakes four times as
+often, so expect more CPU time but the same memory. The program file is the
+release build (MSVC toolchain); a GNU build is about 245 KB.
 
 | Measure                       | TrayPulse | .NET tray monitor |
 | ----------------------------- | --------- | ----------------- |
@@ -81,7 +82,7 @@ program file is the release build (MSVC toolchain); a GNU build is about
 How it stays small:
 
 - Plain Win32 calls through `windows-sys`, no GUI framework and no runtime.
-- One timer wakes it once a second. An icon is redrawn only when its
+- One timer wakes it every 250 ms. An icon is redrawn only when its
   percentage changes.
 - CPU comes from `GetSystemTimes`, memory from `GlobalMemoryStatusEx`.
 - The release build is size-optimized, with link-time optimization, abort on

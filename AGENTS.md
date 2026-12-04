@@ -17,7 +17,7 @@ Read [README.md](README.md) first for what the app does.
   `Win32_Security` for `CreateMutexW`, `Win32_Graphics_Gdi` for `WNDCLASSW`).
 - **No GUI frameworks, async runtimes or allocations in the timer path** beyond
   what an icon redraw needs.
-- **Redraw only on change.** The timer fires once a second; an icon is rebuilt
+- **Redraw only on change.** The timer fires every 250 ms; an icon is rebuilt
   only when its percentage changes.
 - **Free what you create.** Every `CreateIcon` has a `DestroyIcon`, every
   `CreatePopupMenu` a `DestroyMenu`.

@@ -28,7 +28,7 @@ const MEM_GUID: GUID = GUID::from_u128(0x74ddad81_dfad_4c7e_aecb_c1adf8542fb5);
 const CPU_GUID: GUID = GUID::from_u128(0x59b1c229_db68_4131_89ea_72fb40a8b130);
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_ID: usize = 1;
-const REFRESH_MS: u32 = 1000;
+const REFRESH_MS: u32 = 250;
 const QUIT_CMD: usize = 1;
 // Colours as BGRA, from calm to busy.
 const GREY_BLUE: [u8; 4] = [156, 144, 120, 255];
