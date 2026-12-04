@@ -68,7 +68,7 @@ The table is `LEVELS` in [src/main.rs](src/main.rs).
 Measured over 3 minutes on Windows 11 next to a .NET tray monitor showing the
 same data, with TrayPulse refreshing every 250 ms. Memory, handles and GDI
 objects stayed flat for the whole run. The program file is the release build
-(MSVC toolchain); a GNU build is about 245 KB.
+(MSVC toolchain), including its 23 KB app icon; a GNU build is about 250 KB.
 
 | Measure                       | TrayPulse | .NET tray monitor |
 | ----------------------------- | --------- | ----------------- |
@@ -77,7 +77,7 @@ objects stayed flat for the whole run. The program file is the release build
 | Handles                       | 130       | 634               |
 | GDI objects                   | 0         | 2082              |
 | Threads                       | 1         | 8                 |
-| Program file                  | 110 KB    | 168 KB + .NET runtime |
+| Program file                  | 135 KB    | 168 KB + .NET runtime |
 
 How it stays small:
 
