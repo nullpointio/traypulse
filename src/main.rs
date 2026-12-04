@@ -8,6 +8,7 @@ use std::cell::Cell;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
 
+use windows_sys::core::GUID;
 use windows_sys::Win32::Foundation::{
   GetLastError, ERROR_ALREADY_EXISTS, FILETIME, HWND, LPARAM, LRESULT, POINT, WPARAM,
 };
@@ -15,11 +16,10 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::Threading::{CreateMutexW, GetSystemTimes};
 use windows_sys::Win32::UI::Shell::{
-  ShellExecuteW, Shell_NotifyIconW, NIF_GUID, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
-  NOTIFYICONDATAW,
+  ShellExecuteW, Shell_NotifyIconW, NIF_GUID, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE,
+  NIM_MODIFY, NOTIFYICONDATAW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
-use windows_sys::core::GUID;
 
 // Fixed icon identities, so Windows treats each icon as the same one across
 // restarts and keeps the order the user set by dragging. Windows ties a GUID to
@@ -102,7 +102,10 @@ fn mem_percent() -> u32 {
 }
 
 fn level_color(percent: u32, levels: &[(u32, [u8; 4])]) -> [u8; 4] {
-  levels.iter().find(|(below, _)| percent < *below).map_or(RED, |level| level.1)
+  levels
+    .iter()
+    .find(|(below, _)| percent < *below)
+    .map_or(RED, |level| level.1)
 }
 
 type Levels = [(u32, [u8; 4])];
@@ -219,8 +222,18 @@ struct Gauge {
   draw: fn(u32, &Levels) -> HICON,
 }
 
-const MEM: Gauge = Gauge { guid: MEM_GUID, label: "Memory", levels: MEM_LEVELS, draw: pie_icon };
-const CPU: Gauge = Gauge { guid: CPU_GUID, label: "CPU", levels: CPU_LEVELS, draw: bar_icon };
+const MEM: Gauge = Gauge {
+  guid: MEM_GUID,
+  label: "Memory",
+  levels: MEM_LEVELS,
+  draw: pie_icon,
+};
+const CPU: Gauge = Gauge {
+  guid: CPU_GUID,
+  label: "CPU",
+  levels: CPU_LEVELS,
+  draw: bar_icon,
+};
 
 fn show(hwnd: HWND, gauge: &Gauge, action: u32, percent: u32) {
   let mut data = notify_data(hwnd, gauge.guid);
@@ -291,7 +304,14 @@ fn open_task_manager(hwnd: HWND) {
     let window = FindWindowW(wide("TaskManagerWindow").as_ptr(), null());
     if window.is_null() {
       let task_manager = wide("taskmgr.exe");
-      ShellExecuteW(hwnd, null(), task_manager.as_ptr(), null(), null(), SW_SHOWNORMAL);
+      ShellExecuteW(
+        hwnd,
+        null(),
+        task_manager.as_ptr(),
+        null(),
+        null(),
+        SW_SHOWNORMAL,
+      );
     } else {
       if IsWindowVisible(window) == 0 {
         ShowWindow(window, SW_SHOW); // hidden, e.g. by "Hide when minimized"
@@ -304,7 +324,12 @@ fn open_task_manager(hwnd: HWND) {
   }
 }
 
-unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
+unsafe extern "system" fn window_proc(
+  hwnd: HWND,
+  msg: u32,
+  wparam: WPARAM,
+  lparam: LPARAM,
+) -> LRESULT {
   match msg {
     WM_TIMER => refresh(hwnd),
     WM_TRAY if (lparam as u32 & 0xFFFF) == WM_RBUTTONUP => show_menu(hwnd),
