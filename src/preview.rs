@@ -11,9 +11,9 @@ use std::ptr::{null, null_mut};
 
 use windows_sys::Win32::Foundation::{HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
-  BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, GetStockObject,
-  GetSysColorBrush, InvalidateRect, SelectObject, SetBkMode, SetTextColor, TextOutW,
-  COLOR_WINDOW, DEFAULT_GUI_FONT, HBRUSH, HDC, PAINTSTRUCT, TRANSPARENT,
+  BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, GetStockObject, GetSysColorBrush,
+  InvalidateRect, SelectObject, SetBkMode, SetTextColor, TextOutW, COLOR_WINDOW, DEFAULT_GUI_FONT,
+  HBRUSH, HDC, PAINTSTRUCT, TRANSPARENT,
 };
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::UI::Controls::{
@@ -148,8 +148,18 @@ unsafe fn gallery_strip(hdc: HDC, top: i32, gauge: &Gauge, brush: HBRUSH, text_c
     draw_icon(hdc, x, top + 8, icon, size);
     DestroyIcon(icon);
     let label_top = top + 8 + size + 6;
-    text(hdc, x, label_top, color_name(level_color(percent, gauge.levels)));
-    text(hdc, x, label_top + LINE, &level_range(percent, gauge.levels));
+    text(
+      hdc,
+      x,
+      label_top,
+      color_name(level_color(percent, gauge.levels)),
+    );
+    text(
+      hdc,
+      x,
+      label_top + LINE,
+      &level_range(percent, gauge.levels),
+    );
   }
 }
 
@@ -177,7 +187,12 @@ unsafe fn scale(hdc: HDC, light: HBRUSH, dark: HBRUSH) {
   let cell = scale_cell_width(size);
   let mut top = scale_top(size);
   SetTextColor(hdc, 0);
-  text(hdc, MARGIN, top, "Fill at fixed percentages · CPU bar, memory pie");
+  text(
+    hdc,
+    MARGIN,
+    top,
+    "Fill at fixed percentages · CPU bar, memory pie",
+  );
   top += LINE + 6;
   for (brush, text_color) in [(light, LIGHT_TEXT), (dark, DARK_TEXT)] {
     let strip = RECT {
