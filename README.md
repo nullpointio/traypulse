@@ -138,3 +138,7 @@ A pushed `v*` tag builds and publishes a GitHub release.
 
 The release workflow stops if the tag does not match the `Cargo.toml`
 version. The release notes are that version's section of the changelog.
+
+## License
+
+[MIT](LICENSE)

@@ -3,6 +3,8 @@ name = "traypulse"
 version = "0.1.0"
 edition = "2021"
 description = "CPU and memory usage icons in the Windows taskbar tray"
+license = "MIT"
+repository = "https://github.com/nullpointio/traypulse"
 
 # windows-sys 0.59 ships its import libraries, so the GNU toolchain needs no dlltool.
 [dependencies.windows-sys]
