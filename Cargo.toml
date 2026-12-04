@@ -1,0 +1,26 @@
+[package]
+name = "traypulse"
+version = "0.1.0"
+edition = "2021"
+description = "CPU and memory usage icons in the Windows taskbar tray"
+
+# windows-sys 0.59 ships its import libraries, so the GNU toolchain needs no dlltool.
+[dependencies.windows-sys]
+version = "0.59"
+features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_System_LibraryLoader",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
