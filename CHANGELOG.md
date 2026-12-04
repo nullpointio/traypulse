@@ -6,6 +6,13 @@ All notable changes to TrayPulse are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-04
+
+### Fixed
+
+- After an upgrade, Task Manager, Start and Explorer show the new app icon at
+  once instead of a cached blank one: the installer tells Windows icons changed.
+
 ## [0.3.0] - 2026-12-04
 
 ### Added
@@ -47,7 +54,8 @@ All notable changes to TrayPulse are listed here. The format follows
 - Icons come back by themselves after Explorer restarts.
 - CI build and tagged GitHub releases with the exe, a zip and SHA-256 sums.
 
-[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/nullpointio/traypulse/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/nullpointio/traypulse/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nullpointio/traypulse/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nullpointio/traypulse/releases/tag/v0.1.0
