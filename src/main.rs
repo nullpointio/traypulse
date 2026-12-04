@@ -1,5 +1,6 @@
-// TrayPulse: two tray icons, CPU and memory, each a bar filled to the current
-// usage. Hovering an icon shows the percentage. Right-click → Quit.
+// TrayPulse: two tray icons, memory and CPU, each a bar filled to the current
+// usage and coloured by its level. Hovering an icon shows the percentage.
+// Right-click → Quit.
 // Plain Win32 calls only, so the binary stays small and idle cost stays near zero.
 #![windows_subsystem = "windows"]
 
@@ -14,20 +15,52 @@ use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
 use windows_sys::Win32::System::Threading::{CreateMutexW, GetSystemTimes};
 use windows_sys::Win32::UI::Shell::{
-  Shell_NotifyIconW, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
+  ShellExecuteW, Shell_NotifyIconW, NIF_GUID, NIF_ICON, NIF_MESSAGE, NIF_TIP, NIM_ADD, NIM_DELETE, NIM_MODIFY,
   NOTIFYICONDATAW,
 };
 use windows_sys::Win32::UI::WindowsAndMessaging::*;
+use windows_sys::core::GUID;
 
-const CPU_ID: u32 = 1;
-const MEM_ID: u32 = 2;
+// Fixed icon identities, so Windows treats each icon as the same one across
+// restarts and keeps the order the user set by dragging. Windows ties a GUID to
+// the exe path it was first used from: a moved exe needs new GUIDs.
+const MEM_GUID: GUID = GUID::from_u128(0x74ddad81_dfad_4c7e_aecb_c1adf8542fb5);
+const CPU_GUID: GUID = GUID::from_u128(0x59b1c229_db68_4131_89ea_72fb40a8b130);
 const WM_TRAY: u32 = WM_APP + 1;
 const TIMER_ID: usize = 1;
 const REFRESH_MS: u32 = 1000;
 const QUIT_CMD: usize = 1;
-// Icon colours as BGRA.
-const CPU_COLOR: [u8; 4] = [80, 175, 76, 255];
-const MEM_COLOR: [u8; 4] = [243, 150, 33, 255];
+// Colours as BGRA, from calm to busy.
+const GREY_BLUE: [u8; 4] = [156, 144, 120, 255];
+const BLUE: [u8; 4] = [229, 136, 30, 255];
+const TEAL: [u8; 4] = [154, 166, 38, 255];
+const GREEN: [u8; 4] = [71, 160, 67, 255];
+const LIME: [u8; 4] = [51, 202, 192, 255];
+const YELLOW: [u8; 4] = [53, 216, 253, 255];
+const AMBER: [u8; 4] = [0, 179, 255, 255];
+const ORANGE: [u8; 4] = [30, 81, 244, 255];
+const RED: [u8; 4] = [53, 57, 229, 255];
+// A bar takes the colour of the first level its percentage is below.
+// CPU idles low, so its detail is at the bottom; memory's is at the top.
+const CPU_LEVELS: &[(u32, [u8; 4])] = &[
+  (2, GREY_BLUE),
+  (5, BLUE),
+  (10, TEAL),
+  (25, GREEN),
+  (50, LIME),
+  (75, YELLOW),
+  (90, ORANGE),
+  (u32::MAX, RED),
+];
+const MEM_LEVELS: &[(u32, [u8; 4])] = &[
+  (25, TEAL),
+  (50, GREEN),
+  (60, LIME),
+  (70, YELLOW),
+  (80, AMBER),
+  (90, ORANGE),
+  (u32::MAX, RED),
+];
 const BORDER: [u8; 4] = [200, 200, 200, 255];
 const EMPTY: [u8; 4] = [40, 40, 40, 255];
 
@@ -68,29 +101,36 @@ fn mem_percent() -> u32 {
   status.dwMemoryLoad
 }
 
-/// A vertical bar filled from the bottom to `percent`, sized for the tray.
-fn bar_icon(percent: u32, color: [u8; 4]) -> HICON {
-  let size = match unsafe { GetSystemMetrics(SM_CXSMICON) } {
+fn level_color(percent: u32, levels: &[(u32, [u8; 4])]) -> [u8; 4] {
+  levels.iter().find(|(below, _)| percent < *below).map_or(RED, |level| level.1)
+}
+
+type Levels = [(u32, [u8; 4])];
+
+/// Square tray icon size in pixels for the current display scale.
+fn tray_size() -> usize {
+  match unsafe { GetSystemMetrics(SM_CXSMICON) } {
     s if s > 2 => s as usize,
     _ => 16,
-  };
-  let inner = size - 2;
-  let filled_from = 1 + inner - inner * percent.min(100) as usize / 100;
+  }
+}
+
+/// Builds an icon from a pixel function; `None` is a transparent pixel.
+fn make_icon(size: usize, pixel: impl Fn(usize, usize) -> Option<[u8; 4]>) -> HICON {
+  let stride = size.div_ceil(16) * 2; // AND-mask rows are padded to 16 bits
   let mut pixels = Vec::with_capacity(size * size * 4);
+  let mut mask = vec![0u8; stride * size];
   for y in 0..size {
     for x in 0..size {
-      let pixel = if x == 0 || y == 0 || x == size - 1 || y == size - 1 {
-        BORDER
-      } else if y >= filled_from {
-        color
-      } else {
-        EMPTY
-      };
-      pixels.extend_from_slice(&pixel);
+      match pixel(x, y) {
+        Some(color) => pixels.extend_from_slice(&color),
+        None => {
+          pixels.extend_from_slice(&[0, 0, 0, 0]);
+          mask[y * stride + x / 8] |= 0x80 >> (x % 8);
+        }
+      }
     }
   }
-  // AND mask all zero: every pixel opaque. Rows are padded to 16 bits.
-  let mask = vec![0u8; size.div_ceil(16) * 2 * size];
   unsafe {
     CreateIcon(
       GetModuleHandleW(null()),
@@ -104,19 +144,90 @@ fn bar_icon(percent: u32, color: [u8; 4]) -> HICON {
   }
 }
 
-fn notify_data(hwnd: HWND, id: u32) -> NOTIFYICONDATAW {
+/// An outlined bar filled from the bottom to `percent`, coloured by its level;
+/// the unfilled part is transparent.
+fn bar_icon(percent: u32, levels: &Levels) -> HICON {
+  let size = tray_size();
+  let inner = size - 2;
+  let filled_from = 1 + inner - inner * percent.min(100) as usize / 100;
+  let color = level_color(percent, levels);
+  make_icon(size, |x, y| {
+    if x == 0 || y == 0 || x == size - 1 || y == size - 1 {
+      Some(BORDER)
+    } else if y >= filled_from {
+      Some(color)
+    } else {
+      None
+    }
+  })
+}
+
+/// A pie: a circle filled clockwise from 12 o'clock to `percent`, coloured by its level.
+/// No outline. Each pixel averages a 4×4 grid of samples, so the edge and the wedge are smooth.
+fn pie_icon(percent: u32, levels: &Levels) -> HICON {
+  const GRID: usize = 4;
+  let size = tray_size();
+  let center = (size as f32 - 1.0) / 2.0;
+  let radius = size as f32 / 2.0;
+  let filled_angle = percent.min(100) as f32 / 100.0 * std::f32::consts::TAU;
+  let color = level_color(percent, levels);
+  let sample = |px: f32, py: f32| -> Option<[u8; 4]> {
+    let (dx, dy) = (px - center, py - center);
+    let distance = (dx * dx + dy * dy).sqrt();
+    if distance > radius {
+      None
+    } else if dx.atan2(-dy).rem_euclid(std::f32::consts::TAU) < filled_angle {
+      Some(color)
+    } else {
+      Some(EMPTY)
+    }
+  };
+  make_icon(size, |x, y| {
+    let (mut sum, mut inside) = ([0u32; 3], 0u32);
+    for sy in 0..GRID {
+      for sx in 0..GRID {
+        let offset = |s: usize| (s as f32 + 0.5) / GRID as f32 - 0.5;
+        if let Some(c) = sample(x as f32 + offset(sx), y as f32 + offset(sy)) {
+          (0..3).for_each(|i| sum[i] += u32::from(c[i]));
+          inside += 1;
+        }
+      }
+    }
+    if inside == 0 {
+      return None;
+    }
+    let channel = |i: usize| (sum[i] / inside) as u8;
+    let alpha = (255 * inside / (GRID * GRID) as u32) as u8;
+    Some([channel(0), channel(1), channel(2), alpha])
+  })
+}
+
+fn notify_data(hwnd: HWND, guid: GUID) -> NOTIFYICONDATAW {
   let mut data: NOTIFYICONDATAW = unsafe { zeroed() };
   data.cbSize = size_of::<NOTIFYICONDATAW>() as u32;
   data.hWnd = hwnd;
-  data.uID = id;
+  data.uFlags = NIF_GUID;
+  data.guidItem = guid;
   data
 }
 
-fn show(hwnd: HWND, id: u32, action: u32, label: &str, percent: u32, color: [u8; 4]) {
-  let mut data = notify_data(hwnd, id);
-  data.uFlags = NIF_ICON | NIF_TIP | NIF_MESSAGE;
+/// One tray icon: its identity, tooltip label, level table and shape.
+struct Gauge {
+  guid: GUID,
+  label: &'static str,
+  levels: &'static Levels,
+  draw: fn(u32, &Levels) -> HICON,
+}
+
+const MEM: Gauge = Gauge { guid: MEM_GUID, label: "Memory", levels: MEM_LEVELS, draw: pie_icon };
+const CPU: Gauge = Gauge { guid: CPU_GUID, label: "CPU", levels: CPU_LEVELS, draw: bar_icon };
+
+fn show(hwnd: HWND, gauge: &Gauge, action: u32, percent: u32) {
+  let mut data = notify_data(hwnd, gauge.guid);
+  data.uFlags |= NIF_ICON | NIF_TIP | NIF_MESSAGE;
   data.uCallbackMessage = WM_TRAY;
-  data.hIcon = bar_icon(percent, color);
+  data.hIcon = (gauge.draw)(percent, gauge.levels);
+  let label = gauge.label;
   let tip: Vec<u16> = format!("{label} {percent}%").encode_utf16().collect();
   data.szTip[..tip.len()].copy_from_slice(&tip);
   unsafe {
@@ -126,21 +237,26 @@ fn show(hwnd: HWND, id: u32, action: u32, label: &str, percent: u32, color: [u8;
 }
 
 fn refresh(hwnd: HWND) {
-  let cpu = cpu_percent();
-  if SHOWN_CPU.replace(cpu) != cpu {
-    show(hwnd, CPU_ID, NIM_MODIFY, "CPU", cpu, CPU_COLOR);
-  }
   let mem = mem_percent();
   if SHOWN_MEM.replace(mem) != mem {
-    show(hwnd, MEM_ID, NIM_MODIFY, "Memory", mem, MEM_COLOR);
+    show(hwnd, &MEM, NIM_MODIFY, mem);
+  }
+  let cpu = cpu_percent();
+  if SHOWN_CPU.replace(cpu) != cpu {
+    show(hwnd, &CPU, NIM_MODIFY, cpu);
   }
 }
 
 fn add_icons(hwnd: HWND) {
-  show(hwnd, MEM_ID, NIM_ADD, "Memory", 0, MEM_COLOR);
-  show(hwnd, CPU_ID, NIM_ADD, "CPU", 0, CPU_COLOR);
-  SHOWN_CPU.set(u32::MAX);
+  // A crashed run can leave its icons behind, and adding a GUID that is
+  // already in the tray fails: remove any first.
+  for gauge in [&MEM, &CPU] {
+    unsafe { Shell_NotifyIconW(NIM_DELETE, &notify_data(hwnd, gauge.guid)) };
+  }
+  show(hwnd, &MEM, NIM_ADD, 0);
+  show(hwnd, &CPU, NIM_ADD, 0);
   SHOWN_MEM.set(u32::MAX);
+  SHOWN_CPU.set(u32::MAX);
   refresh(hwnd);
 }
 
@@ -168,13 +284,34 @@ fn show_menu(hwnd: HWND) {
   }
 }
 
+/// Brings an open Task Manager to the front, showing it if it is hidden or
+/// minimized, or starts it when none is open.
+fn open_task_manager(hwnd: HWND) {
+  unsafe {
+    let window = FindWindowW(wide("TaskManagerWindow").as_ptr(), null());
+    if window.is_null() {
+      let task_manager = wide("taskmgr.exe");
+      ShellExecuteW(hwnd, null(), task_manager.as_ptr(), null(), null(), SW_SHOWNORMAL);
+    } else {
+      if IsWindowVisible(window) == 0 {
+        ShowWindow(window, SW_SHOW); // hidden, e.g. by "Hide when minimized"
+      }
+      if IsIconic(window) != 0 {
+        ShowWindow(window, SW_RESTORE);
+      }
+      SetForegroundWindow(window);
+    }
+  }
+}
+
 unsafe extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
   match msg {
     WM_TIMER => refresh(hwnd),
     WM_TRAY if (lparam as u32 & 0xFFFF) == WM_RBUTTONUP => show_menu(hwnd),
+    WM_TRAY if (lparam as u32 & 0xFFFF) == WM_LBUTTONUP => open_task_manager(hwnd),
     WM_DESTROY => {
-      Shell_NotifyIconW(NIM_DELETE, &notify_data(hwnd, CPU_ID));
-      Shell_NotifyIconW(NIM_DELETE, &notify_data(hwnd, MEM_ID));
+      Shell_NotifyIconW(NIM_DELETE, &notify_data(hwnd, MEM_GUID));
+      Shell_NotifyIconW(NIM_DELETE, &notify_data(hwnd, CPU_GUID));
       PostQuitMessage(0);
     }
     // Explorer restarted: the tray is new and empty.
