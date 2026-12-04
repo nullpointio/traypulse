@@ -29,6 +29,7 @@ DisableFinishedPage=yes
 CloseApplications=no
 UninstallDisplayName=TrayPulse
 UninstallDisplayIcon={app}\traypulse.exe
+SetupIconFile=..\assets\traypulse.ico
 OutputDir=..\target\installer
 OutputBaseFilename=traypulse-setup-v{#AppVersion}
 Compression=lzma2

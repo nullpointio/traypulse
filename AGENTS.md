@@ -12,11 +12,18 @@ Read [README.md](README.md) first for what the app does.
   compiled only with `--features preview`. It reuses the drawing code and the
   `LEVELS` table from `main.rs`; when those change, check the preview still
   builds.
+- [build.rs](build.rs) embeds the static app icon
+  [assets/traypulse.ico](assets/traypulse.ico) and version info (name
+  "TrayPulse", publisher "nullpointio") into the exe. It needs a resource
+  compiler: RC.EXE on MSVC, which CI and releases use, or `windres` on GNU.
+  Without one the build still succeeds, with a warning and no icon.
 - Goal above all: smallest binary, lowest memory, near-zero idle CPU.
 
 ## Rules
 
-- **No new dependencies.** Only `windows-sys`. Add a Win32 feature to
+- **No new runtime dependencies.** The exe uses only `windows-sys`; the one
+  build dependency, `embed-resource`, runs at build time and adds nothing to
+  the exe. Add a Win32 feature to
   [Cargo.toml](Cargo.toml) when a new API needs it (for example
   `Win32_Security` for `CreateMutexW`, `Win32_Graphics_Gdi` for `WNDCLASSW`).
 - **No GUI frameworks, async runtimes or allocations in the timer path** beyond
@@ -36,8 +43,7 @@ Read [README.md](README.md) first for what the app does.
 cargo build --release
 ```
 
-CI runs these on every push and pull request; run them before pushing when the
-components are installed:
+CI runs these on every push and pull request:
 
 ```powershell
 cargo fmt --check
@@ -45,6 +51,14 @@ cargo fmt --check
 
 ```powershell
 cargo clippy --release -- -D warnings
+```
+
+The pre-commit hook in [.githooks/pre-commit](.githooks/pre-commit) runs both
+before each commit and stops the commit when one fails. It needs the `rustfmt`
+and `clippy` components. Turn it on once per clone:
+
+```powershell
+git config core.hooksPath .githooks
 ```
 
 - Either Rust toolchain works. Local builds may use GNU

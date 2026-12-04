@@ -110,14 +110,21 @@ The program is the single file `target\release\traypulse.exe`. Copy it
 anywhere you like before first use (see [Tray order](#tray-order) for why
 before first use).
 
+To contribute, turn on the pre-commit hook once. It runs the same formatting
+and lint checks as CI before each commit:
+
+```powershell
+git config core.hooksPath .githooks
+```
+
 To build the installer too, install [Inno Setup 6](https://jrsoftware.org/isinfo.php)
 and run:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.2.0 installer\traypulse.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.3.0 installer\traypulse.iss
 ```
 
-It writes `target\installer\traypulse-setup-v0.2.0.exe`.
+It writes `target\installer\traypulse-setup-v0.3.0.exe`.
 
 ## Start with Windows
 

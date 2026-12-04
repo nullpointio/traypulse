@@ -6,6 +6,13 @@ All notable changes to TrayPulse are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-04
+
+### Added
+
+- App icon and version info in the exe and the installer, so Explorer, Start
+  and Task Manager's Startup apps show "TrayPulse", its publisher and its icon.
+
 ## [0.2.0] - 2026-12-04
 
 ### Added
@@ -40,6 +47,7 @@ All notable changes to TrayPulse are listed here. The format follows
 - Icons come back by themselves after Explorer restarts.
 - CI build and tagged GitHub releases with the exe, a zip and SHA-256 sums.
 
-[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/nullpointio/traypulse/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/nullpointio/traypulse/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/nullpointio/traypulse/releases/tag/v0.1.0
