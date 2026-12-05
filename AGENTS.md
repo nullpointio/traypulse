@@ -121,3 +121,9 @@ SHA-256 sums.
 - The manifest keeps `Version="0.0.0.0"`; the script sets the real version.
 - Tested on 2026-12-05: the tray icons and their order survive an MSIX upgrade
   to a new install folder, so the fixed GUIDs work for the Store version too.
+- The release workflow publishes the MSIX to the Store (Store ID
+  `9NM7PD5J2PQT`) with `msstore` when the `PARTNER_CENTER_*` secrets exist, and
+  skips that step otherwise. The Store only accepts API updates after the first
+  submission was published by hand.
+- [assets/store](assets/store) holds the listing images; they are uploaded in
+  Partner Center by hand, not by the workflow.

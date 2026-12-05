@@ -10,6 +10,13 @@ permissions:
 jobs:
   release:
     runs-on: windows-latest
+    env:
+      # Set as repository secrets to publish each release to the Microsoft Store.
+      # Without them the Store steps are skipped.
+      STORE_TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+      STORE_SELLER_ID: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+      STORE_CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+      STORE_CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
     steps:
       # actions/checkout cannot fetch from a SHA-256 repository yet.
       - name: Check out
@@ -78,3 +85,17 @@ jobs:
           --title "TrayPulse $env:GITHUB_REF_NAME"
           --notes-file notes.md
           --verify-tag
+
+      - name: Set up Microsoft Store CLI
+        if: env.STORE_CLIENT_SECRET != ''
+        uses: microsoft/setup-msstore-cli@v1
+
+      # Uploads the MSIX as a new Store submission and sends it for certification.
+      # 9NM7PD5J2PQT is the Store ID of TrayPulse Monitor.
+      - name: Publish to Microsoft Store
+        if: env.STORE_CLIENT_SECRET != ''
+        run: |
+          msstore reconfigure --tenantId $env:STORE_TENANT_ID --sellerId $env:STORE_SELLER_ID --clientId $env:STORE_CLIENT_ID --clientSecret $env:STORE_CLIENT_SECRET
+          if ($LASTEXITCODE -ne 0) { throw "msstore reconfigure failed with exit code $LASTEXITCODE" }
+          msstore publish $env:MSIX -id 9NM7PD5J2PQT
+          if ($LASTEXITCODE -ne 0) { throw "msstore publish failed with exit code $LASTEXITCODE" }
