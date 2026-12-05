@@ -153,6 +153,13 @@ Windows ties those GUIDs to the path of the exe it first saw them from. If you
 move `traypulse.exe` afterwards, its icons may stop appearing. Move it back,
 or change `MEM_GUID` and `CPU_GUID` in [src/main.rs](src/main.rs) and rebuild.
 
+## Privacy
+
+TrayPulse collects no data. It reads your PC's total CPU and memory usage to
+draw its icons, keeps nothing, writes no files and never connects to the
+internet. This applies to every version: the installer, the portable exe and
+TrayPulse Monitor from the Microsoft Store.
+
 ## Releasing
 
 Every push and pull request runs CI: formatting, lint and a release build.
@@ -179,8 +186,21 @@ version. The release notes are that version's section of the changelog.
 
 In the Store the app is called **TrayPulse Monitor** (the name TrayPulse was
 taken). Each release also carries an unsigned `traypulse-vX.Y.Z.msix`; the
-Store signs it on upload. To publish a version, open the app in Partner Center,
-start a new submission and upload that file under **Packages**.
+Store signs it on upload.
+
+The release workflow uploads it to the Store and sends it for certification
+when these repository secrets are set (Settings → Secrets and variables →
+Actions); without them that step is skipped:
+
+- `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID` and
+  `PARTNER_CENTER_CLIENT_SECRET`: a Microsoft Entra application added in
+  Partner Center → Account settings → User management → Microsoft Entra
+  applications, with the Manager role;
+- `PARTNER_CENTER_SELLER_ID`: Partner Center → Account settings → Legal info.
+
+Without the secrets, open the app in Partner Center, start a new submission and
+upload the file under **Packages**. The listing images (screenshot, tile, box
+and poster art) are in [assets/store](assets/store).
 
 The package is defined in [installer/msix](installer/msix): its identity must
 match Partner Center → Product Identity. In the Store version, starting with
