@@ -6,6 +6,8 @@ All notable changes to TrayPulse are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-05
+
 ### Added
 
 - MSIX package for the Microsoft Store, where the app is called TrayPulse
@@ -65,7 +67,8 @@ All notable changes to TrayPulse are listed here. The format follows
 - Icons come back by themselves after Explorer restarts.
 - CI build and tagged GitHub releases with the exe, a zip and SHA-256 sums.
 
-[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/nullpointio/traypulse/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/nullpointio/traypulse/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/nullpointio/traypulse/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/nullpointio/traypulse/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/nullpointio/traypulse/compare/v0.2.0...v0.3.0

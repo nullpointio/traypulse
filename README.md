@@ -121,10 +121,10 @@ To build the installer too, install [Inno Setup 6](https://jrsoftware.org/isinfo
 and run:
 
 ```powershell
-& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.4.0 installer\traypulse.iss
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" /DAppVersion=0.5.0 installer\traypulse.iss
 ```
 
-It writes `target\installer\traypulse-setup-v0.4.0.exe`.
+It writes `target\installer\traypulse-setup-v0.5.0.exe`.
 
 ## Start with Windows
 
@@ -189,7 +189,7 @@ To build the package locally, install the Windows SDK and run, after
 `cargo build --release`:
 
 ```powershell
-.\installer\pack-msix.ps1 -Version 0.4.0
+.\installer\pack-msix.ps1 -Version 0.5.0
 ```
 
 ## License
