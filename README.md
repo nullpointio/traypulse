@@ -175,6 +175,23 @@ A pushed `v*` tag builds and publishes a GitHub release.
 The release workflow stops if the tag does not match the `Cargo.toml`
 version. The release notes are that version's section of the changelog.
 
+### Microsoft Store
+
+In the Store the app is called **TrayPulse Monitor** (the name TrayPulse was
+taken). Each release also carries an unsigned `traypulse-vX.Y.Z.msix`; the
+Store signs it on upload. To publish a version, open the app in Partner Center,
+start a new submission and upload that file under **Packages**.
+
+The package is defined in [installer/msix](installer/msix): its identity must
+match Partner Center → Product Identity. In the Store version, starting with
+Windows is a startup task that users turn off in Task Manager → Startup apps.
+To build the package locally, install the Windows SDK and run, after
+`cargo build --release`:
+
+```powershell
+.\installer\pack-msix.ps1 -Version 0.4.0
+```
+
 ## License
 
 [MIT](LICENSE)

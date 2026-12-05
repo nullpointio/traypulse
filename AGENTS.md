@@ -109,3 +109,15 @@ SHA-256 sums.
 - The install path must stay fixed: the tray icon GUIDs are tied to the exe path.
 - It finds a running TrayPulse by its window class `TrayPulse` to close it. If
   the class name in `main.rs` changes, change it in the script too.
+
+## Microsoft Store package
+
+- [installer/msix/AppxManifest.xml](installer/msix/AppxManifest.xml) and its
+  logos make the MSIX package; [installer/pack-msix.ps1](installer/pack-msix.ps1)
+  stages it in `target\msix` and packs it with the Windows SDK's `makeappx`. CI
+  builds it on every push, and the release workflow attaches it to the release.
+- The Store name is "TrayPulse Monitor". Never change the `Identity` values or
+  the display names: they must match Partner Center → Product Identity.
+- The manifest keeps `Version="0.0.0.0"`; the script sets the real version.
+- Tested on 2026-12-05: the tray icons and their order survive an MSIX upgrade
+  to a new install folder, so the fixed GUIDs work for the Store version too.

@@ -6,6 +6,11 @@ All notable changes to TrayPulse are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- MSIX package for the Microsoft Store, where the app is called TrayPulse
+  Monitor. Each release carries it next to the installer.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added
