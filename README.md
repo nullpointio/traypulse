@@ -17,7 +17,12 @@ under 1.5 MB of memory.
 
 ## Install
 
-Download `traypulse-setup-vX.Y.Z.exe` from the
+Get it from the Microsoft Store as
+[TrayPulse Monitor](https://apps.microsoft.com/detail/9NM7PD5J2PQT). The Store
+keeps it up to date and starts it with Windows (turn that off in Task Manager →
+Startup apps).
+
+Or download `traypulse-setup-vX.Y.Z.exe` from the
 [latest release](https://github.com/nullpointio/traypulse/releases/latest) and
 run it. There are no pages to click through: a progress bar shows for a moment,
 then TrayPulse is in the tray. The setup:
